@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import type { User } from '@supabase/supabase-js';
+import LoginForm from '@/components/LoginForm';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -33,6 +35,14 @@ export default function UploadForm() {
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     getFiles()
@@ -84,63 +94,74 @@ export default function UploadForm() {
 
   return (
     <>
-      <section className="mt-8 rounded-2xl bg-white p-6 shadow-xl">
-        <label
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            if (!uploading) chooseFile(e.dataTransfer.files[0]);
-          }}
-          className={`flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed p-10 text-center transition focus-within:ring-2 focus-within:ring-blue-500 ${
-            dragging
-              ? 'border-blue-500 bg-blue-50'
-              : 'border-slate-300 hover:border-blue-400 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-4xl">🖼️</span>
-          <span className="mt-3 max-w-full break-words font-semibold">
-            {file ? file.name : 'Зургаа энд чирж тавина уу'}
-          </span>
-          <span className="mt-1 text-sm text-slate-500">
-            {file
-              ? `${(file.size / 1024).toFixed(1)} KB`
-              : 'эсвэл дарж сонгоно уу (5 MB хүртэл)'}
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            disabled={uploading}
-            className="sr-only"
-            onChange={(e) => {
-              chooseFile(e.target.files?.[0]);
-              e.target.value = '';
+      {!user ? (
+        <LoginForm />
+      ) : (
+        <section className="mt-8 rounded-2xl bg-white p-6 shadow-xl">
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
             }}
-          />
-        </label>
-
-        <button
-          onClick={handleUpload}
-          disabled={!file || uploading}
-          className="mt-4 w-full cursor-pointer rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 p-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {uploading ? 'Хуулж байна...' : 'Зураг оруулах'}
-        </button>
-
-        {message && (
-          <p
-            className={`mt-4 rounded-lg p-3 text-sm ${
-              message.ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              if (!uploading) chooseFile(e.dataTransfer.files[0]);
+            }}
+            className={`flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed p-10 text-center transition focus-within:ring-2 focus-within:ring-blue-500 ${
+              dragging
+                ? 'border-blue-500 bg-blue-50'
+                : 'border-slate-300 hover:border-blue-400 hover:bg-slate-50'
             }`}
           >
-            {message.text}
-          </p>
-        )}
-      </section>
+            <span className="text-4xl">🖼️</span>
+            <span className="mt-3 max-w-full break-words font-semibold">
+              {file ? file.name : 'Зургаа энд чирж тавина уу'}
+            </span>
+            <span className="mt-1 text-sm text-slate-500">
+              {file
+                ? `${(file.size / 1024).toFixed(1)} KB`
+                : 'эсвэл дарж сонгоно уу (5 MB хүртэл)'}
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={uploading}
+              className="sr-only"
+              onChange={(e) => {
+                chooseFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+
+          <button
+            onClick={handleUpload}
+            disabled={!file || uploading}
+            className="mt-4 w-full cursor-pointer rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 p-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {uploading ? 'Хуулж байна...' : 'Зураг оруулах'}
+          </button>
+
+          {message && (
+            <p
+              className={`mt-4 rounded-lg p-3 text-sm ${
+                message.ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+              }`}
+            >
+              {message.text}
+            </p>
+          )}
+
+          <button
+            onClick={() => supabase.auth.signOut()}
+            className="mt-4 cursor-pointer text-sm text-slate-500 underline"
+          >
+            Гарах
+          </button>
+        </section>
+      )}
 
       <h2 className="mt-10 text-xl font-bold">Зургууд ({files.length})</h2>
       {files.length === 0 && <p className="mt-2 text-slate-500">Одоогоор зураг алга.</p>}
