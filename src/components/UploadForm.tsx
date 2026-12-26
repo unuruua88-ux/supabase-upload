@@ -65,6 +65,33 @@ export default function UploadForm() {
     setFile(chosen);
   }
 
+  async function handleDelete(f: UploadedFile) {
+    if (!confirm(`"${f.filename}" зургийг устгах уу?`)) return;
+    setMessage(null);
+    try {
+      // 1. Файлыг Storage-оос
+      if (f.path) {
+        const { data, error } = await supabase.storage.from('uploads').remove([f.path]);
+        if (error) throw error;
+        if (data.length === 0) throw new Error('Файл олдсонгүй эсвэл устгах эрх алга');
+      }
+
+      // 2. Мөрийг хүснэгтээс
+      const { data: rows, error: deleteError } = await supabase
+        .from('uploads')
+        .delete()
+        .eq('id', f.id)
+        .select();
+      if (deleteError) throw deleteError;
+      if (rows.length === 0) throw new Error('Хүснэгтээс устгах эрх алга');
+
+      setMessage({ text: 'Зургийг устгалаа', ok: true });
+      setFiles(await getFiles());
+    } catch (err) {
+      setMessage({ text: 'Алдаа: ' + (err as Error).message, ok: false });
+    }
+  }
+
   async function handleUpload() {
     if (!file) return;
     setUploading(true);
@@ -187,6 +214,14 @@ export default function UploadForm() {
             <div className="p-3">
               <p className="truncate text-sm font-medium">{f.filename}</p>
               <p className="text-xs text-slate-500">{(f.file_size / 1024).toFixed(1)} KB</p>
+              {user && (
+                <button
+                  onClick={() => handleDelete(f)}
+                  className="mt-2 cursor-pointer text-sm text-red-600 hover:underline"
+                >
+                  Устгах
+                </button>
+              )}
             </div>
           </div>
         ))}
