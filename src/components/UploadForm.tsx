@@ -159,7 +159,7 @@ export default function UploadForm() {
                 <img
                   src={getUrl(f.path)}
                   alt={f.filename}
-                  className="h-40 w-full object-cover transition duration-300 group-hover:scale-105"
+                  className="h-56 w-full object-cover object-top transition duration-300 group-hover:scale-105"
                 />
               </a>
             )}
